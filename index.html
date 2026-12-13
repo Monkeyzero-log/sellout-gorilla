@@ -6,13 +6,16 @@
 <title>猩其一販賣機</title>
 <style>
   /* 深底、灰線、一個重點色；只有作品本身有顏色 */
-  :root{ --bg:#111; --fg:#eee; --dim:#999; --line:#777; --frame:#4a4a4a; --accent:#ef6a4c;
+  :root{ --bg:#111; --fg:#eee; --dim:#999; --line:#777; --frame:#4a4a4a; --accent:#ef6a4c; --hover:#1c1c1c;
     --mono:Consolas,"Courier New",monospace; }
   *{box-sizing:border-box}
   html,body{overflow-x:hidden}
-  body{margin:0;min-height:100vh;line-height:1.6;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);
-    /* 整頁是井字：左上標題、上列類型表、左列題材舒適表、右下販賣機 */
-    display:grid;grid-template:auto 1fr / 260px minmax(0,1fr)}
+  html.lock{overflow:hidden}
+  body{margin:0;line-height:1.6;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+  button{font:inherit;color:inherit}
+  #oops{margin:0;padding:6px 16px;color:var(--accent);font-size:.8rem;border-bottom:2px solid var(--frame)}
+  /* 整頁是井字：左上標題、上列類型表、左列題材舒適表、右下販賣機 */
+  .site{min-height:100vh;display:grid;grid-template:auto 1fr / 260px minmax(0,1fr)}
   header,#side{border-right:2px solid var(--frame)}
   header,#index{border-bottom:2px solid var(--frame)}
   header{padding:24px 16px;display:flex;align-items:center}
@@ -29,10 +32,11 @@
   .t-mid{letter-spacing:.35em;margin-right:-.35em;font-weight:600}
   .slant{display:inline-block;font-family:Verdana,Tahoma,monospace;transform:skewX(-14deg)}
   h2{margin:0 0 10px;font-size:.9rem;font-weight:400;color:var(--dim)}
-  .mono{font-family:var(--mono)}
 
-  /* 資料檔讀不到 */
+  /* 讀不到、找不到 */
   .warn{margin:0;color:var(--dim);font-size:.85rem}
+  .missing{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:4px;color:var(--dim);font-size:.68rem;text-align:center;word-break:break-all}
+  .unmatched{margin:8px 0 0;color:var(--dim);font-size:.75rem}
 
   /* ◎○△✕：線畫的小圖示，越亮越能接 */
   .mk{width:16px;height:16px;flex:none;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
@@ -46,36 +50,163 @@
   .p2{background:var(--line)}
   .p3{background:var(--fg)}
 
-  /* 手機：排成一欄，題材舒適表放最後 */
+  /* ===== 上列：類型表 ===== */
+  .ttable{border-collapse:collapse;font-size:.8rem}
+  .ttable th,.ttable td{border:1px solid var(--frame);padding:4px 12px;text-align:center;white-space:nowrap}
+  .ttable th{font-weight:400;color:var(--dim);text-align:left;padding-left:0;border-left:0}
+  .ttable td{cursor:pointer}
+  .ttable td.num{font-family:var(--mono);color:var(--dim)}
+  .ttable td.l0,.ttable td.l1{color:var(--dim)}
+  .ttable td.hov{background:var(--hover)}
+  .ttable td.on{color:var(--accent);background:var(--hover)}
+  .ttable td.on .mk{stroke:var(--accent)}
+
+  /* ===== 左列：題材舒適表、服飾 ===== */
+  .comfort{margin-bottom:18px}
+  .comfort h3{margin:0 0 6px;font-size:.8rem;font-weight:600}
+  .ctable{display:grid;border-top:1px solid var(--frame);border-left:1px solid var(--frame)}
+  .ctable > *{border-right:1px solid var(--frame);border-bottom:1px solid var(--frame);min-height:34px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:var(--dim);min-width:0}
+  .ctable .hd{min-height:24px}
+  .ctable button{background:none;border-top:0;border-left:0;padding:0;cursor:pointer}
+  .ctable button:hover,.ctable button.on,.outfits button:hover,.outfits button.on{background:var(--hover)}
+  #side button:hover .mk,#side button.on .mk{stroke:var(--accent)}
+  .outfits button.on{color:var(--accent);border-color:var(--accent)}
+  .readout{font-size:.75rem;color:var(--dim);min-height:1.4em;margin:0 0 6px}
+  .readout b{color:var(--fg);font-weight:400}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:.72rem;color:var(--dim)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .gap{margin-top:24px}
+  .outfits{display:flex;flex-wrap:wrap;gap:6px}
+  .outfits button{display:flex;align-items:center;gap:5px;background:none;border:1px solid var(--frame);font-size:.72rem;padding:3px 8px;cursor:pointer}
+  .outfits button .mk{width:12px;height:12px}
+
+  /* ===== 右下：販賣機，只畫線 ===== */
+  .vm{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:14px;max-width:820px;border:2px solid var(--fg);border-radius:16px;padding:14px;position:relative;margin-bottom:24px}
+  .vm::after{content:"";position:absolute;left:26px;right:26px;bottom:-12px;height:12px;border:2px solid var(--fg);border-top:none;border-radius:0 0 6px 6px}
+  .vm-sign{grid-column:1/-1;border:2px solid var(--fg);border-radius:8px;padding:6px 14px;text-align:center;font-weight:700;letter-spacing:4px}
+  .glass{border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0;
+    background:linear-gradient(115deg,transparent 0 30%,rgba(255,255,255,.035) 30% 34%,transparent 34% 100%)}
+  .shelf{margin-bottom:16px;scroll-margin:12px}
+  .shelf:last-child{margin-bottom:0}
+  /* 一層像一行井字，多了往旁邊捲 */
+  .row{display:flex;overflow-x:auto}
+  .cell{flex:0 0 104px;height:104px;padding:7px;border:0;border-right:3px solid var(--line);background:none;cursor:pointer}
+  .cell:last-child{border-right:0}
+  .cell .art{display:block;width:100%;height:100%;overflow:hidden}
+  .cell img{width:100%;height:100%;object-fit:cover;display:block}
+  .cell:hover .art,.cell:focus-visible .art{outline:2px solid var(--accent)}
+  .cell.empty{flex:1;display:flex;align-items:center;justify-content:center;cursor:default}
+  .cell.empty .mk{width:40px;height:40px;stroke-width:1.2}
+  /* 開發中、還不行的一層：圖淡一點、層板淡一點、標籤虛線 */
+  .shelf.l1 .art,.shelf.l0 .art{opacity:.55}
+  .shelf.l1 .coil,.shelf.l0 .coil{opacity:.5}
+  .coil{height:6px;margin:4px 0 0;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6px)}
+  .label{border:1px solid var(--line);font-size:.75rem;padding:3px 8px 6px;margin-top:6px}
+  .shelf.l1 .label,.shelf.l0 .label{border-style:dashed;color:var(--dim)}
+  .label .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .label .name{display:flex;align-items:center;gap:6px;min-width:0}
+  .label .code{color:var(--dim);font-family:var(--mono)}
+  .label .lv{color:var(--dim);font-size:.7rem}
+  .label b{font-family:var(--mono);font-weight:400;white-space:nowrap}
+  .shelf.hl .label{border-color:var(--accent)}
+  .shelf.hl .label .code{color:var(--accent)}
+  .sbar{display:flex;height:7px;margin-top:5px;border:1px solid var(--line);cursor:help}
+  .sbar span{display:block;height:100%}
+  .sbar span+span{border-left:1px solid var(--bg)}
+
+  .panel{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;font-size:.75rem}
+  .screen{border:1px solid var(--line);font-family:var(--mono);font-size:.72rem;padding:7px;min-height:104px;line-height:1.55}
+  .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+  .keys button{display:flex;align-items:center;justify-content:center;gap:5px;background:none;border:1px solid var(--line);border-radius:4px;padding:4px 0;cursor:pointer;font-family:var(--mono);font-size:.75rem}
+  .keys button .mk{width:12px;height:12px}
+  .keys button:hover{border-color:var(--fg)}
+  .keys button.l0,.keys button.l1{border-style:dashed;color:var(--dim)}
+  .keys button.on{border-color:var(--accent);color:var(--accent)}
+  .keys button.on .mk{stroke:var(--accent)}
+  .slegend{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;color:var(--dim);font-size:.7rem}
+  .slegend span{display:flex;align-items:center;gap:5px}
+  .slegend i{width:10px;height:10px;border:1px solid var(--line);display:inline-block}
+  .slot{margin-top:auto;border:1px dashed var(--line);border-radius:6px;height:46px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:.7rem;letter-spacing:3px}
+
+  /* ===== 大圖和收據 ===== */
+  .lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-start;justify-content:center;z-index:30;padding:48px 20px 32px;overflow-y:auto}
+  .lb.open{display:flex}
+  .lb .box{display:grid;grid-template-columns:minmax(0,560px) 280px;gap:20px;justify-content:center;width:100%;align-items:start}
+  .lb .big{display:flex;justify-content:center;min-height:120px}
+  .lb .big img{display:block;max-width:100%;max-height:calc(100vh - 200px);height:auto}
+  .lb .big .missing{min-height:200px;border:1px solid var(--line)}
+  .steps{display:flex;justify-content:center;gap:8px;margin-top:8px}
+  .steps button{flex:0 1 84px;min-width:0;border:none;padding:0;background:none;cursor:pointer;color:var(--dim);font-size:11px;text-align:center}
+  .steps .th{display:block;aspect-ratio:1;overflow:hidden;border:1px solid var(--line)}
+  .steps .th img{width:100%;height:100%;object-fit:cover;display:block}
+  .steps button.on{color:var(--accent)}
+  .steps button.on .th{border-color:var(--accent)}
+  .receipt{background:#f4f1ea;color:#111;font-family:var(--mono);font-size:12px;padding:12px 14px 18px;
+    -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 90deg,#0000 91deg) bottom/12px 100%;
+            mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 90deg,#0000 91deg) bottom/12px 100%}
+  .receipt .rt{text-align:center;font-weight:700;letter-spacing:2px}
+  .receipt .r{display:flex;gap:6px}
+  .receipt .r span:nth-child(2){flex:1;border-bottom:1px dotted #aaa;margin-bottom:4px}
+  .receipt .times{border-top:1px dashed #999;margin-top:6px;padding-top:6px}
+  .receipt .tot{border-top:1px dashed #999;margin-top:6px;padding-top:6px;font-weight:700;font-size:13px}
+  .receipt .extra{border-top:1px dashed #999;margin-top:6px;padding-top:6px;color:#555;font-size:11px}
+  .receipt .note{border-top:1px dashed #999;margin-top:6px;padding-top:6px;font-family:system-ui,sans-serif;font-size:12px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
+  .lb .close{margin-top:10px;background:none;border:1px solid var(--fg);border-radius:4px;padding:5px 14px;cursor:pointer}
+  .lb .close:hover{border-color:var(--accent);color:var(--accent)}
+  .drop{animation:drop .35s ease-out}
+  @keyframes drop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+
+  /* ===== 手機：排成一欄，題材舒適表放最後 ===== */
   @media (max-width:759.98px){
-    body{grid-template:auto auto auto 1fr / minmax(0,1fr)}
+    .site{grid-template:auto auto auto 1fr / minmax(0,1fr)}
     header,#side{border-right:0}
     header{order:1} #index{order:2} #page{order:3}
     #side{order:4;border-top:2px solid var(--frame)}
+    #index{padding:16px 18px 12px}
     #page{padding:18px}
+    .vm{grid-template-columns:minmax(0,1fr)}
+    .lb{padding:24px 14px}
+    .lb .box{grid-template-columns:minmax(0,1fr)}
   }
 </style>
 </head>
 <body>
-<header>
-  <h1><span class="lockup"><span class="t-big">猩其一</span><span class="t-sub"><span class="t-en slant">GORILLA ONE</span><span class="t-mid">販賣機</span></span></span></h1>
-</header>
+<p id="oops" hidden></p>
+<div class="site">
+  <header>
+    <h1><span class="lockup"><span class="t-big">猩其一</span><span class="t-sub"><span class="t-en slant">GORILLA ONE</span><span class="t-mid">販賣機</span></span></span></h1>
+  </header>
+  <nav id="index" aria-label="類型表"></nav>
+  <aside id="side"></aside>
+  <main id="page"></main>
+</div>
 
-<nav id="index" aria-label="類型表"></nav>
-
-<aside id="side"></aside>
-
-<main id="page"></main>
+<div class="lb" id="lb">
+  <div class="box">
+    <div><div class="big" id="lbArt"></div><div class="steps" id="lbSteps"></div></div>
+    <div><div id="lbReceipt"></div><button class="close" id="lbClose">收下</button></div>
+  </div>
+</div>
 
 <script src="types.js"></script>
 <script src="works.js"></script>
 <script src="comfort.js"></script>
+<!-- 時間檔只在自己電腦上有；公開網站讀不到就安靜跳過 -->
+<script src="docs/times.js" onerror="window.TIMES_MISSING = true"></script>
 <script>
 // ===== 共用 =====
 const LEVELS = ["還不行","開發中","已開發","舒適圈"];   // level 0–3
 const STAGES = ["草稿","線稿","上色","成稿"];
+const STEP_KEYS = ["sketch","line","color"];             // 過程圖，對應前三個步驟
+const AGE_ORDER = ["孩子","青少年","成人","中年","老年"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uniq = a => [...new Set(a)];
+const sum = a => a.reduce((x, y) => x + y, 0);
+const okLevel = l => Number.isInteger(l) && l >= 0 && l <= 3;
+const hrs = m => (m / 60).toFixed(1).replace(/\.0$/, "") + "h";
+const warn = f => `<p class="warn">${f} 讀不到，檢查一下有沒有漏了逗號或引號。</p>`;
+
 // ◎○△✕ 用線畫，各平台看起來才一樣
 function mk(l){
   const d = [
@@ -87,18 +218,224 @@ function mk(l){
   return `<svg class="mk l${l}" viewBox="0 0 18 18" role="img" aria-label="${LEVELS[l]}">${d}</svg>`;
 }
 
+// 圖片：放在 images/；找不到就換成灰字「找不到 檔名」
+function pic(file){
+  if (!file) return `<span class="missing">找不到 img</span>`;
+  return `<img src="images/${encodeURIComponent(file)}" alt="" loading="lazy" data-f="${esc(file)}" onerror="missing(this)">`;
+}
+function missing(img){
+  const s = document.createElement("span");
+  s.className = "missing";
+  s.textContent = "找不到 " + img.dataset.f;
+  img.replaceWith(s);
+}
+
 // ===== 讀資料檔：讀不到（漏逗號、引號）就是沒有這個名字 =====
 const ok = {
   types:   Array.isArray(window.TYPES),
   works:   Array.isArray(window.WORKS),
   comfort: Array.isArray(window.COMFORT) && Array.isArray(window.OUTFITS),
 };
-const warn = f => `<p class="warn">${f} 讀不到，檢查一下有沒有漏了逗號或引號。</p>`;
 
-if (!ok.types) $("index").innerHTML = warn("types.js");
-if (!ok.types || !ok.works)
-  $("page").innerHTML = (ok.types ? "" : warn("types.js")) + (ok.works ? "" : warn("works.js"));
-if (!ok.comfort) $("side").innerHTML = warn("comfort.js");
+// 類型：等級不是 0–3 的不顯示；名字重複只用第一筆
+const types = [];
+if (ok.types) {
+  const seen = new Set();
+  for (const t of TYPES) {
+    if (!t || typeof t.name !== "string" || !okLevel(t.level) || seen.has(t.name)) continue;
+    seen.add(t.name);
+    types.push({ code: String(t.code ?? ""), name: t.name, level: t.level, works: [] });
+  }
+}
+// 每一幅放進它的類型；對不到的記下來
+const unmatched = [];
+if (ok.works) {
+  for (const w of WORKS) {
+    if (!w || typeof w !== "object") continue;
+    const t = types.find(x => x.name === w.type);
+    if (t) t.works.push(w); else unmatched.push(w.img || "（沒寫 img）");
+  }
+}
+
+// ===== 時間檔（只在自己電腦上）=====
+// 沒有檔：公開網站，什麼都不顯示。有檔但寫錯：最上面一行提示，其餘照公開網站。
+let T = null;
+if (!window.TIMES_MISSING) {
+  if (window.TIMES && typeof window.TIMES === "object" && !Array.isArray(window.TIMES)) T = window.TIMES;
+  else { $("oops").textContent = "docs/times.js 寫錯了，檢查一下有沒有漏了逗號或引號。"; $("oops").hidden = false; }
+}
+// 一幅四步各幾分鐘；沒記的是 null
+function minsOf(w){
+  const a = T && T[w.img];
+  return [0,1,2,3].map(i => Array.isArray(a) && typeof a[i] === "number" && isFinite(a[i]) && a[i] >= 0 ? a[i] : null);
+}
+// 一種類型每一步的平均：只算有記那一步的幅；完全沒有時間就是 null
+function avgOf(t){
+  if (!T) return null;
+  const all = t.works.map(minsOf);
+  const st = [0,1,2,3].map(i => {
+    const v = all.map(a => a[i]).filter(m => m !== null);
+    return v.length ? Math.round(sum(v) / v.length) : null;
+  });
+  if (st.every(m => m === null)) return null;
+  return { st, total: sum(st.map(m => m ?? 0)) };
+}
+function sbar(st){
+  const tot = sum(st.map(m => m ?? 0));
+  const tip = st.map((m, k) => STAGES[k] + " " + (m === null ? "—" : m + " 分鐘")).join("、");
+  return `<div class="sbar" title="${tip}">${st.map((m, k) => `<span class="p${k}" style="width:${(m ?? 0) / tot * 100}%"></span>`).join("")}</div>`;
+}
+
+// ===== 上列：類型表 =====
+function renderIndex(){
+  if (!ok.types) { $("index").innerHTML = warn("types.js"); return; }
+  if (!types.length) return;
+  const col = (f, cls = "") => types.map((t, i) => `<td data-ti="${i}" class="l${t.level} ${cls}">${f(t)}</td>`).join("");
+  $("index").innerHTML = `<table class="ttable">
+    <tr><th></th>${col(t => esc(t.name))}</tr>
+    <tr><th>等級</th>${col(t => mk(t.level))}</tr>
+    <tr><th>幅數</th>${col(t => t.works.length || "—", "num")}</tr>
+    ${T ? `<tr><th>平均</th>${col(t => { const a = avgOf(t); return a ? hrs(a.total) : "—"; }, "num")}</tr>` : ""}
+  </table>`;
+  const tds = [...$("index").querySelectorAll("td")];
+  tds.forEach(td => {
+    td.onclick = () => pick(+td.dataset.ti);
+    td.onmouseenter = () => tds.forEach(x => x.classList.toggle("hov", x.dataset.ti === td.dataset.ti));
+    td.onmouseleave = () => tds.forEach(x => x.classList.remove("hov"));
+  });
+}
+
+// ===== 右下：販賣機 =====
+function renderMachine(){
+  if (!ok.types || !ok.works) {
+    $("page").innerHTML = (ok.types ? "" : warn("types.js")) + (ok.works ? "" : warn("works.js"));
+    return;
+  }
+  const shelves = types.map((t, i) => {
+    const a = avgOf(t);
+    const cells = t.works.length
+      ? t.works.map((w, j) => `<button class="cell" data-ti="${i}" data-wi="${j}" aria-label="${esc(t.name)}"><span class="art">${pic(w.img)}</span></button>`).join("")
+      : `<div class="cell empty">${mk(0)}</div>`;
+    return `<div class="shelf l${t.level}" id="shelf${i}">
+      <div class="row">${cells}</div>
+      <div class="coil"></div>
+      <div class="label">
+        <div class="top"><span class="name">${mk(t.level)}<span class="code">${esc(t.code)}</span>${esc(t.name)}${t.level < 2 ? `<span class="lv">${LEVELS[t.level]}</span>` : ""}</span>${a ? `<b>平均 ${hrs(a.total)}</b>` : ""}</div>
+        ${a ? sbar(a.st) : ""}
+      </div>
+    </div>`;
+  }).join("");
+  const keys = types.map((t, i) => `<button data-ti="${i}" class="l${t.level}" title="${esc(t.name)}">${mk(t.level)}${esc(t.code)}</button>`).join("");
+  const slegend = T ? `<div class="slegend">${STAGES.map((n, k) => `<span><i class="p${k}"></i>${n}</span>`).join("")}</div>` : "";
+  $("page").innerHTML = `<div class="vm">
+      <div class="vm-sign">販 賣 中</div>
+      <div class="glass">${shelves}</div>
+      <div class="panel">
+        <div class="screen" id="screen"></div>
+        <div class="keys" id="keys">${keys}</div>
+        ${slegend}
+        <div class="slot">取 物 口</div>
+      </div>
+    </div>
+    ${unmatched.length ? `<p class="unmatched">works.js 的 type 對不到：${unmatched.map(esc).join("、")}</p>` : ""}`;
+  $("keys").querySelectorAll("button").forEach(b => b.onclick = () => pick(+b.dataset.ti));
+  $("page").querySelectorAll(".cell[data-wi]").forEach(c => c.onclick = () => openPiece(+c.dataset.ti, +c.dataset.wi));
+}
+
+// 選中一種類型：按鍵、類型表一欄、那一層的標籤、小螢幕
+function pick(ti){
+  const t = types[ti];
+  document.querySelectorAll(".shelf").forEach((s, k) => s.classList.toggle("hl", k === ti));
+  document.querySelectorAll("#keys button").forEach((b, k) => b.classList.toggle("on", k === ti));
+  document.querySelectorAll("#index td").forEach(td => td.classList.toggle("on", +td.dataset.ti === ti));
+  const shelf = $("shelf" + ti);
+  if (shelf) shelf.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (!$("screen")) return;
+  let s = `${esc(t.code)} ${esc(t.name)}<br>${LEVELS[t.level]}`;
+  if (t.works.length) s += ` · ${t.works.length} 幅`;
+  const a = avgOf(t);
+  if (a) s += `<br>平均 ${hrs(a.total)}<br>` + a.st.map((m, k) => STAGES[k] + " " + (m ?? "—")).join("<br>");
+  $("screen").innerHTML = s;
+}
+
+// ===== 大圖和收據 =====
+function openPiece(ti, wi){
+  const t = types[ti], w = t.works[wi];
+  const files = STEP_KEYS.map(k => w.steps && w.steps[k]).concat(w.img);   // 草稿、線稿、上色、成稿
+  const ks = [0,1,2].filter(k => files[k]).concat(3);                         // 有過程圖才列；成稿一定有
+  const show = k => {
+    $("lbArt").innerHTML = files[k] ? `<img src="images/${encodeURIComponent(files[k])}" alt="${STAGES[k]}" data-f="${esc(files[k])}" onerror="missing(this)">` : `<span class="missing">找不到 img</span>`;
+    $("lbSteps").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.k === k));
+  };
+  $("lbSteps").hidden = ks.length < 2;
+  $("lbSteps").innerHTML = ks.length < 2 ? "" : ks.map(k => `<button data-k="${k}"><span class="th">${pic(files[k])}</span>${STAGES[k]}</button>`).join("");
+  $("lbSteps").querySelectorAll("button").forEach(b => b.onclick = () => show(+b.dataset.k));
+  show(3);
+
+  let r = `<div class="rt">${esc(t.code)} ${esc(t.name)}</div>`;
+  if (T) {
+    const m = minsOf(w), got = m.filter(x => x !== null);
+    r += `<div class="times">${STAGES.map((n, k) => `<div class="r"><span>${n}</span><span></span><span>${m[k] === null ? "—" : m[k] + " min"}</span></div>`).join("")}</div>
+      <div class="r tot"><span>合計</span><span></span><span>${got.length ? hrs(sum(got)) : "—"}</span></div>`;
+  }
+  if (w.tags) r += `<div class="extra">${esc(Array.isArray(w.tags) ? w.tags.join(" · ") : w.tags)}</div>`;
+  if (w.note) r += `<div class="note">${esc(String(w.note).trim())}</div>`;
+  $("lbReceipt").innerHTML = `<div class="receipt drop">${r}</div>`;
+  $("lb").classList.add("open");
+  $("lb").scrollTop = 0;
+  document.documentElement.classList.add("lock");
+}
+function closePiece(){
+  $("lb").classList.remove("open");
+  document.documentElement.classList.remove("lock");
+}
+$("lbClose").onclick = closePiece;
+$("lb").onclick = e => { if (e.target.id === "lb" || e.target.classList.contains("box")) closePiece(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("lb").classList.contains("open")) closePiece(); });
+
+// ===== 左列：題材舒適表、服飾 =====
+function renderSide(){
+  if (!ok.comfort) { $("side").innerHTML = warn("comfort.js"); return; }
+  const ageRank = a => { const i = AGE_ORDER.indexOf(a); return i < 0 ? AGE_ORDER.length : i; };
+  const rows = COMFORT.filter(c => c && okLevel(c.level) && c.style != null && c.who != null && c.age != null)
+    .map(c => ({ style: String(c.style), who: String(c.who), age: String(c.age), level: c.level }));
+  const outfits = OUTFITS.filter(o => o && okLevel(o.level) && o.name != null);
+  const styles = uniq(rows.map(c => c.style));
+  const btn = (say, l) => `<button data-say="${esc(say)}" data-l="${l}" title="${LEVELS[l]}">${mk(l)}`;
+
+  let h = "";
+  if (styles.length) {
+    h += `<h2>題材舒適表</h2>` + styles.map(style => {
+      const rs = rows.filter(c => c.style === style);
+      const ages = uniq(rs.map(c => c.age)).sort((a, b) => ageRank(a) - ageRank(b));   // 沒列的年齡照第一次出現排在最後
+      const whos = uniq(rs.map(c => c.who));
+      return `<div class="comfort"><h3>${esc(style)}</h3>
+        <div class="ctable" style="grid-template-columns:28px repeat(${ages.length},minmax(0,1fr))"><span class="hd"></span>${ages.map(a => `<span class="hd">${esc(a)}</span>`).join("")}
+        ${whos.map(who => `<span>${esc(who)}</span>` + ages.map(age => {
+          const c = rs.filter(x => x.who === who && x.age === age).pop();   // 寫了兩次用後面那一筆
+          return c ? btn(`${style} · ${who} · ${age}`, c.level) + `</button>` : `<span></span>`;
+        }).join("")).join("")}
+        </div></div>`;
+    }).join("");
+  }
+  if (styles.length || outfits.length) {
+    h += `<p class="readout" id="readout"></p>
+      <div class="legend">${[3,2,1,0].map(l => `<span>${mk(l)}${LEVELS[l]}</span>`).join("")}</div>`;
+  }
+  if (outfits.length) {
+    h += `<h2 class="gap">服飾</h2><div class="outfits">${outfits.map(o => btn(String(o.name), o.level) + esc(o.name) + `</button>`).join("")}</div>`;
+  }
+  $("side").innerHTML = h;
+  const bs = $("side").querySelectorAll("button");
+  bs.forEach(b => b.onclick = () => {
+    bs.forEach(x => x.classList.toggle("on", x === b));
+    $("readout").innerHTML = `${esc(b.dataset.say)}：<b>${LEVELS[+b.dataset.l]}</b>`;
+  });
+}
+
+renderIndex();
+renderMachine();
+renderSide();
 </script>
 </body>
 </html>
