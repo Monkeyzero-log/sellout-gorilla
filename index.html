@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>猩其一販賣機</title>
+<style>
+  /* 深底、灰線、一個重點色；只有作品本身有顏色 */
+  :root{ --bg:#111; --fg:#eee; --dim:#999; --line:#777; --frame:#4a4a4a; --accent:#ef6a4c;
+    --mono:Consolas,"Courier New",monospace; }
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
+  body{margin:0;min-height:100vh;line-height:1.6;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);
+    /* 整頁是井字：左上標題、上列類型表、左列題材舒適表、右下販賣機 */
+    display:grid;grid-template:auto 1fr / 260px minmax(0,1fr)}
+  header,#side{border-right:2px solid var(--frame)}
+  header,#index{border-bottom:2px solid var(--frame)}
+  header{padding:24px 16px;display:flex;align-items:center}
+  #index{padding:20px 28px 16px;overflow-x:auto;min-width:0}
+  #side{padding:22px 16px;min-width:0}
+  #page{padding:28px;min-width:0}
+
+  /* 標題：上面「猩其一」大字；下面一條細線，左邊 GORILLA ONE、右邊 販賣機，兩行一樣寬 */
+  h1{margin:0;font-size:1.15rem;line-height:1.3;white-space:nowrap}
+  .lockup{display:inline-grid;line-height:1}
+  .t-big{font-size:2.4rem;font-weight:800;letter-spacing:.2em;margin-right:-.2em}
+  .t-sub{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:.72rem}
+  .t-en{color:var(--dim);letter-spacing:.12em;font-weight:400}
+  .t-mid{letter-spacing:.35em;margin-right:-.35em;font-weight:600}
+  .slant{display:inline-block;font-family:Verdana,Tahoma,monospace;transform:skewX(-14deg)}
+  h2{margin:0 0 10px;font-size:.9rem;font-weight:400;color:var(--dim)}
+  .mono{font-family:var(--mono)}
+
+  /* 資料檔讀不到 */
+  .warn{margin:0;color:var(--dim);font-size:.85rem}
+
+  /* ◎○△✕：線畫的小圖示，越亮越能接 */
+  .mk{width:16px;height:16px;flex:none;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+  .mk.l3,.mk.l2{stroke:var(--fg)}
+  .mk.l1{stroke:var(--dim)}
+  .mk.l0{stroke:var(--line)}
+
+  /* 四個步驟用花紋分：草稿＝點點、線稿＝斜線、上色＝灰、成稿＝白 */
+  .p0{background:radial-gradient(var(--fg) .8px,transparent 1.2px) 0 0/4px 4px}
+  .p1{background:repeating-linear-gradient(45deg,var(--fg) 0 1px,transparent 1px 4px)}
+  .p2{background:var(--line)}
+  .p3{background:var(--fg)}
+
+  /* 手機：排成一欄，題材舒適表放最後 */
+  @media (max-width:759.98px){
+    body{grid-template:auto auto auto 1fr / minmax(0,1fr)}
+    header,#side{border-right:0}
+    header{order:1} #index{order:2} #page{order:3}
+    #side{order:4;border-top:2px solid var(--frame)}
+    #page{padding:18px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="lockup"><span class="t-big">猩其一</span><span class="t-sub"><span class="t-en slant">GORILLA ONE</span><span class="t-mid">販賣機</span></span></span></h1>
+</header>
+
+<nav id="index" aria-label="類型表"></nav>
+
+<aside id="side"></aside>
+
+<main id="page"></main>
+
+<script src="types.js"></script>
+<script src="works.js"></script>
+<script src="comfort.js"></script>
+<script>
+// ===== 共用 =====
+const LEVELS = ["還不行","開發中","已開發","舒適圈"];   // level 0–3
+const STAGES = ["草稿","線稿","上色","成稿"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ◎○△✕ 用線畫，各平台看起來才一樣
+function mk(l){
+  const d = [
+    `<path d="M4 4L14 14M14 4L4 14"/>`,                                // ✕
+    `<path d="M9 3L15.5 14.5H2.5Z"/>`,                                  // △
+    `<circle cx="9" cy="9" r="6.5"/>`,                                  // ○
+    `<circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="3"/>`,     // ◎
+  ][l];
+  return `<svg class="mk l${l}" viewBox="0 0 18 18" role="img" aria-label="${LEVELS[l]}">${d}</svg>`;
+}
+
+// ===== 讀資料檔：讀不到（漏逗號、引號）就是沒有這個名字 =====
+const ok = {
+  types:   Array.isArray(window.TYPES),
+  works:   Array.isArray(window.WORKS),
+  comfort: Array.isArray(window.COMFORT) && Array.isArray(window.OUTFITS),
+};
+const warn = f => `<p class="warn">${f} 讀不到，檢查一下有沒有漏了逗號或引號。</p>`;
+
+if (!ok.types) $("index").innerHTML = warn("types.js");
+if (!ok.types || !ok.works)
+  $("page").innerHTML = (ok.types ? "" : warn("types.js")) + (ok.works ? "" : warn("works.js"));
+if (!ok.comfort) $("side").innerHTML = warn("comfort.js");
+</script>
+</body>
+</html>
